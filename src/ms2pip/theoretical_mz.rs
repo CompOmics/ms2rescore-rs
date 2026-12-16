@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 
+use indexmap::IndexMap;
+
 use numpy::PyArray1;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -42,7 +44,8 @@ fn parse_ion_type_spec(ion_type: &str) -> Option<IonTypeSpec> {
 ///
 /// Uses rustyms fragment generation, consistent with `annotate_ms2_spectra`.
 /// Returns a dict mapping ion type (e.g. "b", "y", "b2") to a numpy float32
-/// array of m/z values ordered by ion position, length = seq_len - 1.
+/// array of m/z values ordered by ion position, length = seq_len - 1. Dict keys
+/// follow the order of `ion_types`.
 #[pyfunction]
 pub fn ms2pip_compute_theoretical_mz(
     py: Python<'_>,
@@ -50,7 +53,7 @@ pub fn ms2pip_compute_theoretical_mz(
     ion_types: Vec<String>,
     fragmentation_model: String,
     mass_mode: String,
-) -> PyResult<Vec<HashMap<String, Py<PyArray1<f32>>>>> {
+) -> PyResult<Vec<IndexMap<String, Py<PyArray1<f32>>>>> {
     let model = parse_fragmentation_model(&fragmentation_model)?;
     let mode = parse_mass_mode(&mass_mode)?;
     let ion_specs: Vec<IonTypeSpec> = ion_types
