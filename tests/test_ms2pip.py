@@ -2,7 +2,14 @@
 
 import numpy as np
 import pytest
-from ms2rescore_rs import ms2pip_compute_features, ms2pip_compute_theoretical_mz
+from ms2rescore_rs import (
+    MS2Spectrum,
+    Precursor,
+    annotate_ms2_spectra,
+    ms2pip_compute_features,
+    ms2pip_compute_theoretical_mz,
+    ms2pip_extract_targets,
+)
 
 N_FEATURES = 139
 
@@ -182,6 +189,15 @@ class TestMs2pipComputeTheoreticalMz:
         assert any(v > 0 for v in result[0]["c"])
         assert any(v > 0 for v in result[0]["z"])
 
+    @pytest.mark.parametrize("ion_types", [["y", "b2", "b", "y2"], ["b", "b2", "y", "y2"]])
+    def test_key_order_follows_ion_types(self, ion_types):
+        """Dict keys are returned in the requested ion type order."""
+        result = ms2pip_compute_theoretical_mz(
+            ["PEPTIDE/3"] * 5, ion_types, "cidhcd", "monoisotopic"
+        )
+        for r in result:
+            assert list(r) == ion_types
+
     def test_unrequested_ion_type_absent(self):
         """Only requested ion types should be in the output."""
         result = ms2pip_compute_theoretical_mz(
@@ -203,3 +219,44 @@ class TestMs2pipComputeTheoreticalMz:
             ms2pip_compute_theoretical_mz(
                 ["NOT_A_PEPTIDE!!!"], ["b", "y"], "cidhcd", "monoisotopic"
             )
+
+
+class TestMs2pipExtractTargets:
+    """Tests for ms2pip_extract_targets."""
+
+    @staticmethod
+    def _extract(ion_types):
+        # Peaks at b2 and b3 of PEPTIDE
+        spectrum = MS2Spectrum(
+            identifier="test",
+            mz=[227.1026, 324.1554],
+            intensity=[1.0, 2.0],
+            precursor=Precursor(mz=500.0, charge=2),
+        )
+        annotated = annotate_ms2_spectra(
+            spectra=[spectrum] * 5,
+            proformas=["PEPTIDE"] * 5,
+            fragmentation_model="cidhcd",
+            mass_mode="monoisotopic",
+            tolerance_value=20.0,
+            tolerance_mode="ppm",
+        )
+        return ms2pip_extract_targets(
+            annotated_spectra=annotated,
+            intensities=[np.array([1.0, 2.0], dtype=np.float32)] * 5,
+            ion_types=ion_types,
+            seq_lens=[7] * 5,
+        )
+
+    @pytest.mark.parametrize("ion_types", [["y", "b2", "b", "y2"], ["b", "b2", "y", "y2"]])
+    def test_key_order_follows_ion_types(self, ion_types):
+        """Dict keys are returned in the requested ion type order."""
+        for r in self._extract(ion_types):
+            assert list(r) == ion_types
+
+    def test_intensities_assigned_to_matching_ion_type(self):
+        """Observed intensities land at the matched ion type and position."""
+        floor = np.float32(np.log2(0.001))
+        result = self._extract(["y", "b"])[0]
+        np.testing.assert_array_equal(result["b"], [floor, 1.0, 2.0, floor, floor, floor])
+        np.testing.assert_array_equal(result["y"], [floor] * 6)
