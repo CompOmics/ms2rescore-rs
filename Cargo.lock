@@ -1539,6 +1539,7 @@ dependencies = [
 name = "ms2rescore-rs"
 version = "0.6.0"
 dependencies = [
+ "indexmap",
  "mzdata",
  "numpy",
  "ordered-float 5.1.0",
@@ -1956,6 +1957,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf85e27e86080aafd5a22eae58a162e133a589551542b3e5cee4beb27e54f8e1"
 dependencies = [
  "anyhow",
+ "indexmap",
  "libc",
  "once_cell",
  "portable-atomic",

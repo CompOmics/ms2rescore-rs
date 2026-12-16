@@ -1,4 +1,6 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
+
+use indexmap::IndexMap;
 
 use numpy::{PyArray1, PyArrayMethods};
 use pyo3::exceptions::PyException;
@@ -17,7 +19,8 @@ const LOG2_FLOOR: f32 = crate::utils::LOG2_FLOOR_F64 as f32;
 /// per-ion-type arrays of length `seq_len - 1`, taking the max intensity
 /// when multiple peaks match the same theoretical ion position.
 ///
-/// Unmatched positions are filled with `log2(0.001)`.
+/// Unmatched positions are filled with `log2(0.001)`. Dict keys follow the order of
+/// `ion_types`.
 #[pyfunction]
 pub fn ms2pip_extract_targets(
     py: Python<'_>,
@@ -25,7 +28,7 @@ pub fn ms2pip_extract_targets(
     intensities: Vec<Py<PyArray1<f32>>>,
     ion_types: Vec<String>,
     seq_lens: Vec<usize>,
-) -> PyResult<Vec<HashMap<String, Py<PyArray1<f32>>>>> {
+) -> PyResult<Vec<IndexMap<String, Py<PyArray1<f32>>>>> {
     let n = annotated_spectra.len();
     if intensities.len() != n || seq_lens.len() != n {
         return Err(PyException::new_err(
@@ -90,11 +93,11 @@ pub fn ms2pip_extract_targets(
     }
 
     // Release GIL and process in parallel
-    let results: Vec<HashMap<String, Vec<f32>>> = py.detach(|| {
+    let results: Vec<IndexMap<String, Vec<f32>>> = py.detach(|| {
         owned
             .into_par_iter()
             .map(|data| {
-                let mut target_map: HashMap<String, Vec<f32>> = ion_types
+                let mut target_map: IndexMap<String, Vec<f32>> = ion_types
                     .iter()
                     .map(|it| (it.clone(), vec![LOG2_FLOOR; data.n_ions]))
                     .collect();
