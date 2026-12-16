@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ms2pip_extract_targets` and `ms2pip_compute_theoretical_mz` now return dicts
   with keys in the order of `ion_types`. Previously the order was random per
   process, which broke consumers that zip `.values()` of two result dicts.
+- Declare the Apache-2.0 license in package metadata, so tools such as
+  `pip-licenses` no longer report it as `UNKNOWN` (#17).
 
 ## [0.6.0] - 2026-10-08
 
